@@ -1,0 +1,60 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  elo          Int      @default(1200)
+  gamesPlayed  Int      @default(0)
+  wins         Int      @default(0)
+  losses       Int      @default(0)
+  draws        Int      @default(0)
+  gravityFlips Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  games        GameParticipant[]
+}
+
+model Game {
+  id           String   @id @default(uuid())
+  result       String   // "white_wins" | "black_wins" | "draw"
+  endReason    String   // "checkmate" | "resignation" | "draw_agreement" | "abandonment"
+  timeControl  String
+  gravityUsed  Boolean  @default(false)
+  totalMoves   Int      @default(0)
+  duration     Int      @default(0) // seconds
+  createdAt    DateTime @default(now())
+  participants GameParticipant[]
+  moves        Move[]
+}
+
+model GameParticipant {
+  id        Int    @id @default(autoincrement())
+  gameId    String
+  userId    Int
+  color     String // "white" | "black"
+  eloChange Int    @default(0)
+  game      Game   @relation(fields: [gameId], references: [id])
+  user      User   @relation(fields: [userId], references: [id])
+
+  @@unique([gameId, userId])
+}
+
+model Move {
+  id             Int    @id @default(autoincrement())
+  gameId         String
+  moveNumber     Int
+  notation       String
+  isGravityFlip  Boolean @default(false)
+  game           Game    @relation(fields: [gameId], references: [id])
+}
